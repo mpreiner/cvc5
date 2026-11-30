@@ -136,6 +136,8 @@ set(regress_0_tests
   regress0/arrays/bug4957.smt2
   regress0/arrays/bug637.delta.smt2
   regress0/arrays/central-ee-bool-select-exp.smt2
+  regress0/arrays/const-array-read-chain-proof.smt2
+  regress0/arrays/const-array-read-proof.smt2
   regress0/arrays/constarr.cvc.smt2
   regress0/arrays/constarr.smt2
   regress0/arrays/constarr2.cvc.smt2
@@ -200,6 +202,7 @@ set(regress_0_tests
   regress0/arrays/issue12805-to-real-index-3.smt2
   regress0/arrays/issue13040-to-real-index.smt2
   regress0/arrays/issue13040-to-real-index-2.smt2
+  regress0/arrays/normalize-op-proof.smt2
   regress0/arrays/proj-issue322-has-term.smt2
   regress0/arrays/proj-issue391-minisat-elim.smt2
   regress0/arrays/proj-issue467-cm.smt2

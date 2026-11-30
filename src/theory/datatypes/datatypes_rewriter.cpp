@@ -52,6 +52,11 @@ DatatypesRewriter::DatatypesRewriter(NodeManager* nm,
   // MACRO_DT_CONS_EQ.
   registerProofRewriteRule(ProofRewriteRule::MACRO_DT_CONS_EQ,
                            TheoryRewriteCtx::PRE_DSL);
+  // Also on its own, in the subgoals of DSL reconstruction, for the
+  // disequality of two constructor terms that a condition needs, e.g. that of
+  // array-read-over-write2 for datatype indices.
+  registerProofRewriteRule(ProofRewriteRule::DT_CONS_EQ_CLASH,
+                           TheoryRewriteCtx::DSL_SUBCALL);
   registerProofRewriteRule(ProofRewriteRule::DT_COLLAPSE_UPDATER,
                            TheoryRewriteCtx::PRE_DSL);
   registerProofRewriteRule(ProofRewriteRule::DT_UPDATER_ELIM,
