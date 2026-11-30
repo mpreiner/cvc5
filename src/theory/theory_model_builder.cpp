@@ -844,7 +844,7 @@ bool TheoryEngineModelBuilder::buildModel(TheoryModel* tm)
           {
             Assert(assertedReps.find(*i) != assertedReps.end());
             Node rep = assertedReps[*i];
-            Node normalized = normalize(tm, rep, false);
+            Node normalized = normalize(tm, rep, false, *i);
             Trace("model-builder")
                 << "    Normalizing rep (" << rep << "), normalized to ("
                 << normalized << ")"
@@ -1258,7 +1258,10 @@ void TheoryEngineModelBuilder::debugCheckModel(TheoryModel* tm)
   debugModel(tm);
 }
 
-Node TheoryEngineModelBuilder::normalize(TheoryModel* m, TNode r, bool evalOnly)
+Node TheoryEngineModelBuilder::normalize(TheoryModel* m,
+                                         TNode r,
+                                         bool evalOnly,
+                                         TNode eqc)
 {
   std::map<Node, Node>::iterator itMap = d_constantReps.find(r);
   if (itMap != d_constantReps.end())
@@ -1271,7 +1274,7 @@ Node TheoryEngineModelBuilder::normalize(TheoryModel* m, TNode r, bool evalOnly)
       return r;
     }
   }
-  NodeMap::iterator it = d_normalizedCache.find(r);
+  auto it = d_normalizedCache.find({r, eqc});
   if (it != d_normalizedCache.end())
   {
     return (*it).second;
@@ -1293,8 +1296,8 @@ Node TheoryEngineModelBuilder::normalize(TheoryModel* m, TNode r, bool evalOnly)
       {
         if (m->d_equalityEngine->hasTerm(ri))
         {
-          itMap =
-              d_constantReps.find(m->d_equalityEngine->getRepresentative(ri));
+          TNode rir = m->d_equalityEngine->getRepresentative(ri);
+          itMap = d_constantReps.find(rir);
           if (itMap != d_constantReps.end())
           {
             ri = (*itMap).second;
@@ -1303,7 +1306,7 @@ Node TheoryEngineModelBuilder::normalize(TheoryModel* m, TNode r, bool evalOnly)
             // need to recurse if d_constantReps stores a non-constant
             recurse = !ri.isConst();
           }
-          else if (!evalOnly)
+          else if (!evalOnly && rir != eqc)
           {
             recurse = false;
             Trace("model-builder-debug") << i << ": keep " << ri << std::endl;
@@ -1316,7 +1319,7 @@ Node TheoryEngineModelBuilder::normalize(TheoryModel* m, TNode r, bool evalOnly)
         }
         if (recurse)
         {
-          ri = normalize(m, ri, evalOnly);
+          ri = normalize(m, ri, evalOnly, eqc);
         }
       }
       children.push_back(ri);
@@ -1324,7 +1327,7 @@ Node TheoryEngineModelBuilder::normalize(TheoryModel* m, TNode r, bool evalOnly)
     retNode = nodeManager()->mkNode(r.getKind(), children);
     retNode = rewrite(retNode);
   }
-  d_normalizedCache[r] = retNode;
+  d_normalizedCache[{r, eqc}] = retNode;
   return retNode;
 }
 

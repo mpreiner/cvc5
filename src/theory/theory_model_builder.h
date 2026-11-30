@@ -20,6 +20,7 @@
 
 #include "smt/env_obj.h"
 #include "theory/theory_model.h"
+#include "util/hash.h"
 
 namespace cvc5::internal {
 
@@ -42,7 +43,6 @@ namespace theory {
  */
 class TheoryEngineModelBuilder : protected EnvObj
 {
-  typedef std::unordered_map<Node, Node> NodeMap;
   typedef std::unordered_set<Node> NodeSet;
 
  public:
@@ -145,8 +145,13 @@ class TheoryEngineModelBuilder : protected EnvObj
    * by rewriting the application of r's operator to the
    * result of normalizing each of r's children, if
    * each child is constant.
+   *
+   * Unless evalOnly, a child whose class has no value yet is kept, to be
+   * replaced once it has one. If eqc is given, r is the value asserted for
+   * eqc, and a child in eqc itself is normalized instead: it can only get
+   * eqc's value, which waits on this one.
    */
-  Node normalize(TheoryModel* m, TNode r, bool evalOnly);
+  Node normalize(TheoryModel* m, TNode r, bool evalOnly, TNode eqc = TNode());
   /** assign constant representative
    *
    * Called when equivalence class eqc is assigned a constant
@@ -168,9 +173,11 @@ class TheoryEngineModelBuilder : protected EnvObj
  private:
   /** normalized cache
    * A temporary cache mapping terms to their
-   * normalized form, used during buildModel.
+   * normalized form, used during buildModel. Keyed on the term and the class
+   * whose value is being normalized (see normalize).
    */
-  NodeMap d_normalizedCache;
+  std::unordered_map<std::pair<Node, Node>, Node, PairHashFunction<Node, Node>>
+      d_normalizedCache;
   /** mapping from terms to the constant associated with their equivalence class
    */
   std::map<Node, Node> d_constantReps;
