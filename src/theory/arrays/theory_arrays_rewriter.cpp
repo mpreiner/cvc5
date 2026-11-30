@@ -20,6 +20,7 @@
 #include "proof/conv_proof_generator.h"
 #include "proof/eager_proof_generator.h"
 #include "smt/env.h"
+#include "theory/arrays/theory_arrays_utils.h"
 #include "theory/type_enumerator.h"
 #include "util/cardinality.h"
 
@@ -64,8 +65,11 @@ TheoryArraysRewriter::TheoryArraysRewriter(NodeManager* nm, Rewriter* r)
 {
   registerProofRewriteRule(ProofRewriteRule::MACRO_ARRAYS_NORMALIZE_CONSTANT,
                            TheoryRewriteCtx::PRE_DSL);
+  // Also in the subgoals of DSL reconstruction: a rewrite of a read over a
+  // store at a distinct index into the element of a constant array is
+  // array-read-over-write2, then this.
   registerProofRewriteRule(ProofRewriteRule::ARRAYS_SELECT_CONST,
-                           TheoryRewriteCtx::PRE_DSL);
+                           TheoryRewriteCtx::DSL_SUBCALL);
   registerProofRewriteRule(ProofRewriteRule::MACRO_ARRAYS_NORMALIZE_OP,
                            TheoryRewriteCtx::PRE_DSL);
 }
@@ -89,10 +93,9 @@ Node TheoryArraysRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
     break;
     case ProofRewriteRule::ARRAYS_SELECT_CONST:
     {
-      if (n.getKind() == Kind::SELECT && n[0].getKind() == Kind::STORE_ALL)
+      if (n.getKind() == Kind::SELECT && utils::isConstArray(n[0]))
       {
-        ArrayStoreAll storeAll = n[0].getConst<ArrayStoreAll>();
-        return storeAll.getValue();
+        return utils::getConstArrayDefault(n[0]);
       }
     }
     break;
@@ -125,6 +128,10 @@ Node TheoryArraysRewriter::computeNormalizeOp(const Node& n,
   bool success = false;
   std::vector<Node> ctermc;
   Node currTerm = n;
+  // With a proof generator, the steps below are pre-rewrites: each rewrites
+  // the term at the top, and post-rewrites would first apply a later step to
+  // a subterm, e.g. to an element of a store that is the read the previous
+  // step left, after which this step no longer matches.
   if (pg != nullptr)
   {
     ctermc.insert(ctermc.begin(), n.begin(), n.end());
@@ -150,7 +157,7 @@ Node TheoryArraysRewriter::computeNormalizeOp(const Node& n,
         pg->addRewriteStep(currTerm,
                            rewTerm,
                            nullptr,
-                           false,
+                           true,
                            TrustId::MACRO_THEORY_REWRITE_RCONS_SIMPLE);
       }
       if (k == Kind::STORE)
@@ -201,7 +208,7 @@ Node TheoryArraysRewriter::computeNormalizeOp(const Node& n,
         pg->addRewriteStep(prevTerm,
                            rewTerm,
                            nullptr,
-                           false,
+                           true,
                            TrustId::MACRO_THEORY_REWRITE_RCONS_SIMPLE);
       }
     }
@@ -515,11 +522,10 @@ RewriteResponse TheoryArraysRewriter::postRewrite(TNode node)
         // select(store(a,i,v),j) = select(a,j) if i /= j
         store = store[0];
       }
-      if (store.getKind() == Kind::STORE_ALL)
+      if (utils::isConstArray(store) && store == node[0])
       {
         // select(store_all(v),i) = v
-        ArrayStoreAll storeAll = store.getConst<ArrayStoreAll>();
-        n = storeAll.getValue();
+        n = utils::getConstArrayDefault(store);
         Trace("arrays-postrewrite")
             << "Arrays::postRewrite returning " << n << std::endl;
         Assert(n.isConst());
@@ -527,10 +533,15 @@ RewriteResponse TheoryArraysRewriter::postRewrite(TNode node)
       }
       else if (store != node[0])
       {
+        // A constant array is read in a rewrite of its own: the proof of
+        // skipping the stores and reading it in one rewrite takes deeper
+        // subgoals than rewrite reconstruction searches, once the indices are
+        // distinct by rewriting only, as i + 1 and i + 2 are.
         n = nodeManager()->mkNode(Kind::SELECT, store, index);
         Trace("arrays-postrewrite")
             << "Arrays::postRewrite returning " << n << std::endl;
-        return RewriteResponse(REWRITE_DONE, n);
+        return RewriteResponse(
+            utils::isConstArray(store) ? REWRITE_AGAIN : REWRITE_DONE, n);
       }
       break;
     }

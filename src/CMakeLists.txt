@@ -592,6 +592,8 @@ libcvc5_add_sources(
   theory/arrays/theory_arrays_rewriter.h
   theory/arrays/theory_arrays_type_rules.cpp
   theory/arrays/theory_arrays_type_rules.h
+  theory/arrays/theory_arrays_utils.cpp
+  theory/arrays/theory_arrays_utils.h
   theory/arrays/type_enumerator.h
   theory/arrays/type_enumerator.cpp
   theory/assertion.cpp
