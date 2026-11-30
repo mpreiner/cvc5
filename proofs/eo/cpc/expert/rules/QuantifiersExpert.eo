@@ -134,3 +134,119 @@
   :requires ((($beta_reduce a @list.nil) b))
   :conclusion (= a b)
 )
+
+;;;;; ProofRewriteRule::QUANT_COVER_CARD
+
+; program: $sort_is_infinite
+; args:
+; - T Type: The type.
+; return: >
+;   True if T is Int, Real or a sequence type, which are infinite, and false
+;   otherwise.
+(program $sort_is_infinite ((T Type) (U Type))
+  :signature (Type) Bool
+  (
+  (($sort_is_infinite Int)      true)
+  (($sort_is_infinite Real)     true)
+  (($sort_is_infinite (Seq U))  true)
+  (($sort_is_infinite T)        false)
+  )
+)
+
+; program: $dt_nullary_card
+; args:
+; - D Type: The datatype.
+; - cs eo::List: A list of constructors of D.
+; return: >
+;   The number of constructors in cs, provided they are all constants of type
+;   D, i.e. nullary.
+(program $dt_nullary_card ((D Type) (U Type) (c U) (cs eo::List :list))
+  :signature (Type eo::List) Int
+  (
+  (($dt_nullary_card D @list.nil)  0)
+  (($dt_nullary_card D (@list c cs))
+    (eo::requires (eo::typeof c) D (eo::add 1 ($dt_nullary_card D cs))))
+  )
+)
+
+; program: $sort_finite_card
+; args:
+; - T Type: The type.
+; return: >
+;   The number of elements of T, if T is Bool, a bit-vector type, RoundingMode,
+;   a floating-point type, or a datatype whose constructors are all nullary.
+;   Otherwise, this does not evaluate.
+; note: >
+;   A floating-point type with exponent width e and significand width s has
+;   one NaN, two infinities, two zeros and 2^s * (2^e - 1) - 2 other values.
+(program $sort_finite_card ((n Int) (e Int) (s Int) (D Type))
+  :signature (Type) Int
+  (
+  (($sort_finite_card Bool)                2)
+  (($sort_finite_card (BitVec n))          ($arith_eval_int_pow_2 n))
+  (($sort_finite_card RoundingMode)        5)
+  (($sort_finite_card (FloatingPoint e s))
+    (eo::add 3
+      (eo::mul ($arith_eval_int_pow_2 s)
+        (eo::add ($arith_eval_int_pow_2 e) -1))))
+  (($sort_finite_card D)          ($dt_nullary_card D (eo::dt_constructors D)))
+  )
+)
+
+; program: $quant_cover_terms
+; args:
+; - x T: The bound variable.
+; - F Bool: An equality (= t x), or a disjunction of such equalities.
+; return: >
+;   The list of the terms t, each of which must be closed.
+(program $quant_cover_terms ((T Type) (x T) (t T) (G Bool :list))
+  :signature (T Bool) (@TList T)
+  (
+  (($quant_cover_terms x false)  (@tlist.nil (eo::typeof x)))
+  (($quant_cover_terms x (or (= t x) G))
+    (eo::requires ($is_closed t) true (_ @tlist t ($quant_cover_terms x G))))
+  (($quant_cover_terms x (= t x))
+    (eo::requires ($is_closed t) true (@tlist t)))
+  )
+)
+
+; define: $mk_quant_cover_card
+; args:
+; - x T: The bound variable.
+; - F Bool: The body of the quantified formula, as for $quant_cover_terms.
+; return: >
+;   The formula that (forall (@list x) F) is equivalent to by the cardinality
+;   of T, as ProofRewriteRule::QUANT_COVER_CARD defines it: false if T has
+;   more elements than there are terms in F, true if it has one, and the
+;   distinct of the terms if it has exactly as many as there are terms.
+;   Otherwise, or if the size of T is not computed by $sort_finite_card, this
+;   does not evaluate.
+(define $mk_quant_cover_card ((T Type :implicit) (x T) (F Bool))
+  (eo::define ((ts ($quant_cover_terms x F)))
+  (eo::define ((n (eo::list_len @tlist ts)))
+  (eo::define ((T (eo::typeof x)))
+  ; the terms must be collected in every case, as that checks they are closed
+  (eo::requires (eo::is_z n) true
+  (eo::ite ($sort_is_infinite T)
+    false
+    (eo::define ((c ($sort_finite_card T)))
+    (eo::ite (eo::gt c n)
+      false
+      (eo::ite (eo::eq c 1)
+        true
+        (eo::requires c n (_ distinct ts)))))))))))
+
+; rule: quant-cover-card
+; implements: ProofRewriteRule::QUANT_COVER_CARD
+; args:
+; - eq Bool: The equality whose left hand side is a quantified formula of one
+;   variable x, whose body is a disjunction of equalities (= t x).
+; requires: >
+;   The right hand side of the equality is what the cardinality of the type of
+;   x makes the quantified formula, as computed by $mk_quant_cover_card.
+; conclusion: The given equality.
+(declare-rule quant-cover-card ((T Type) (x T) (F Bool) (G Bool))
+  :args ((= (forall (@list x) F) G))
+  :requires ((($mk_quant_cover_card x F) G))
+  :conclusion (= (forall (@list x) F) G)
+)

@@ -19,6 +19,8 @@
 #include <sstream>
 
 #include "expr/aci_norm.h"
+#include "expr/dtype.h"
+#include "expr/dtype_cons.h"
 #include "expr/node_algorithm.h"
 #include "expr/sequence.h"
 #include "expr/subs.h"
@@ -382,6 +384,37 @@ bool EoPrinter::isHandledTheoryRewrite(const Options& opts,
         return theory::strings::RegExpEntail::isNullable(n[0][1], res);
       }
       return canEvaluateRegExp(n[0][1]);
+    }
+    case ProofRewriteRule::QUANT_COVER_CARD:
+    {
+      // Only supported in unrestricted builds, and only for the sorts whose
+      // size the signature computes: Int, Real, strings and sequences, Bool,
+      // bit-vectors, RoundingMode, floating-point sorts, and datatypes all of
+      // whose constructors are nullary.
+      if (opts.base.safeMode != options::SafeMode::UNRESTRICTED)
+      {
+        break;
+      }
+      TypeNode tn = n[0][0][0].getType();
+      if (tn.isInteger() || tn.isReal() || tn.isStringLike() || tn.isBoolean()
+          || tn.isBitVector() || tn.isRoundingMode() || tn.isFloatingPoint())
+      {
+        return true;
+      }
+      if (!tn.isDatatype() || tn.isParametricDatatype() || tn.isTuple()
+          || tn.isCodatatype())
+      {
+        break;
+      }
+      const DType& dt = tn.getDType();
+      for (size_t i = 0, ncons = dt.getNumConstructors(); i < ncons; ++i)
+      {
+        if (dt[i].getNumArgs() > 0)
+        {
+          return false;
+        }
+      }
+      return true;
     }
     case ProofRewriteRule::ARITH_POW_ELIM:
     case ProofRewriteRule::ARRAYS_SELECT_CONST:
