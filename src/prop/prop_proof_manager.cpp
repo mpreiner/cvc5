@@ -240,10 +240,15 @@ std::vector<std::shared_ptr<ProofNode>> PropPfManager::getProofLeaves(
 
 std::shared_ptr<ProofNode> PropPfManager::getProof(bool connectCnf)
 {
+  // In incremental mode, return a copy: callers modify the proof in place
+  // (connecting it to the current assertions, making the final scope), and
+  // the cached proof and the clause proofs in d_proof, which share subproofs
+  // with it, are reused by later queries, whose assertions may differ.
+  bool copy = options().base.incrementalSolving;
   auto it = d_propProofs.find(connectCnf);
   if (it != d_propProofs.end())
   {
-    return it->second;
+    return copy ? it->second->clone() : it->second;
   }
   // retrieve the SAT solver's refutation proof
   Trace("sat-proof") << "PropPfManager::getProof: Getting proof of false\n";
@@ -271,7 +276,7 @@ std::shared_ptr<ProofNode> PropPfManager::getProof(bool connectCnf)
   if (!connectCnf)
   {
     d_propProofs[connectCnf] = conflictProof;
-    return conflictProof;
+    return copy ? conflictProof->clone() : conflictProof;
   }
   // Must clone, since we don't want to modify the original SAT proof, whose
   // proof nodes may be saved by the SAT solver and survive a pop.
@@ -297,7 +302,7 @@ std::shared_ptr<ProofNode> PropPfManager::getProof(bool connectCnf)
         << "PropPfManager::getProof: proof is " << *conflictProof.get() << "\n";
   }
   d_propProofs[connectCnf] = conflictProof;
-  return conflictProof;
+  return copy ? conflictProof->clone() : conflictProof;
 }
 
 Node PropPfManager::normalizeAndRegister(TNode clauseNode,

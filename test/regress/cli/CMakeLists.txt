@@ -1714,6 +1714,7 @@ set(regress_0_tests
   regress0/proofs/bvrewrite-extract.smt2
   regress0/proofs/bvrewrite-ite.smt2
   regress0/proofs/bvrewrite-shlbyconst.smt2
+  regress0/proofs/cached-proof-assumption-pop.smt2
   regress0/proofs/com-galois-rewrite.smt2
   regress0/proofs/dd.1004_attack_star_union_char.smt2
   regress0/proofs/dd.63058_aa742630eef64f949de269382c1f9035_25_UFDTNIA.smt2
@@ -1870,6 +1871,7 @@ set(regress_0_tests
   regress0/proofs/RF-11-aci-norm-ndet.smt2
   regress0/proofs/scope.smt2
   regress0/proofs/shadow_quant.smt2
+  regress0/proofs/shared-lemma-proof-pop.smt2
   regress0/proofs/str-contains-cnst-split-leq-one.smt2
   regress0/proofs/str-contains-repl-self-tgt-leq-one.smt2
   regress0/proofs/str-contains-strip-from-int.smt2

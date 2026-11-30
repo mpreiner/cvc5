@@ -115,6 +115,8 @@ class PropPfManager : protected EnvObj
    * @param connectCnf If this flag is false, then all clausified preprocessed
    * assertion and theory lemmas are free assumptions in the returned proof
    * instead of being connected to their proofs.
+   * @return the proof; in incremental mode a copy, which the caller may
+   * modify.
    */
   std::shared_ptr<ProofNode> getProof(bool connectCnf);
 
