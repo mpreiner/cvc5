@@ -19,6 +19,7 @@
 #include "expr/kind.h"
 #include "expr/node_algorithm.h"
 #include "options/arrays_options.h"
+#include "options/base_options.h"
 #include "options/smt_options.h"
 #include "proof/proof_checker.h"
 #include "smt/logic_exception.h"
@@ -166,6 +167,20 @@ void TheoryArrays::finishInit()
 
 bool TheoryArrays::ppDisequal(TNode a, TNode b)
 {
+  // When solving incrementally, the facts ppAssert records keep growing after
+  // terms were preprocessed: later assertions add to them, and so do the
+  // assumptions of a check-sat-assuming, which are preprocessed after the
+  // assertions. Lemmas and conflicts are preprocessed too, and a rewrite that
+  // depends on those facts would rewrite their terms, those of asserted atoms
+  // included, into terms the theories do not have. A conflict is then no
+  // clause the assignment falsifies, so the SAT solver goes on to "sat" with
+  // the theory engine still in conflict, and a read-over-write lemma can
+  // become true. Only the rewriter decides there, which makes ppRewrite a
+  // function of the term.
+  if (options().base.incrementalSolving)
+  {
+    return rewrite(a.eqNode(b)) == d_false;
+  }
   bool termsExist =
       d_ppEqualityEngine.hasTerm(a) && d_ppEqualityEngine.hasTerm(b);
   Assert(!termsExist || !a.isConst() || !b.isConst() || a == b
