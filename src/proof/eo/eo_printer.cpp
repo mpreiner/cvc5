@@ -370,6 +370,7 @@ bool EoPrinter::isHandledTheoryRewrite(const Options& opts,
     }
     case ProofRewriteRule::ARITH_POW_ELIM:
     case ProofRewriteRule::ARRAYS_SELECT_CONST:
+    case ProofRewriteRule::ARRAYS_EQ_RANGE_EXPAND:
     case ProofRewriteRule::LAMBDA_ELIM:
       // only supported in unrestricted builds
       if (opts.base.safeMode == options::SafeMode::UNRESTRICTED)

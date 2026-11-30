@@ -134,6 +134,7 @@ set(regress_0_tests
   regress0/arrays/constarr2.smt2
   regress0/arrays/dd_ios_t1_norm_op.smt2
   regress0/arrays/dd_storecomm_norm_op.smt2
+  regress0/arrays/eqrange-proof.smt2
   regress0/arrays/incorrect1.smtv1.smt2
   regress0/arrays/incorrect10.smtv1.smt2
   regress0/arrays/incorrect11.smtv1.smt2

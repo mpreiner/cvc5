@@ -11,3 +11,37 @@
   :args ((= (select ((as const (Array T U)) c) i) c))
   :conclusion (= (select ((as const (Array T U)) c) i) c)
 )
+
+;;;;; ProofRewriteRule::ARRAYS_EQ_RANGE_EXPAND.
+
+; program: $is_eq_range_leq
+; args:
+; - L Bool: A comparison.
+; - s T: Its left side.
+; - t T: Its right side.
+; return: >
+;   True if L is the comparison (<= s t) that eqrange uses for the type of s
+;   and t: bvule for bit-vectors, fp.leq for floating-points, and <= for Int
+;   and Real.
+(program $is_eq_range_leq ((T Type) (s T) (t T))
+  :signature (Bool T T) Bool
+  (
+  (($is_eq_range_leq (bvule s t) s t)   true)
+  (($is_eq_range_leq (fp.leq s t) s t)  true)
+  (($is_eq_range_leq (<= s t) s t)      true)
+  )
+)
+
+; rule: arrays-eq-range-expand
+; implements: ProofRewriteRule::ARRAYS_EQ_RANGE_EXPAND.
+; args:
+; - eq : Bool. The equality between an eqrange and its definition.
+; requires: >
+;   The definition is that the two arrays agree at every index between the
+;   bounds, compared as $is_eq_range_leq says.
+; conclusion: The given equality.
+(declare-rule arrays-eq-range-expand ((I Type) (T Type) (a (Array I T)) (b (Array I T)) (i I) (j I) (x I) (L1 Bool) (L2 Bool))
+  :args ((= (eqrange a b i j) (forall (@list x) (=> (and L1 L2) (= (select a x) (select b x))))))
+  :requires ((($is_eq_range_leq L1 i x) true) (($is_eq_range_leq L2 x j) true))
+  :conclusion (= (eqrange a b i j) (forall (@list x) (=> (and L1 L2) (= (select a x) (select b x)))))
+)
