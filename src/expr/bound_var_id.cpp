@@ -23,6 +23,7 @@ const char* toString(BoundVarId id)
     case BoundVarId::REAL_ALGEBRAIC_NUMBER_WITNESS:
       return "REAL_ALGEBRAIC_NUMBER_WITNESS";
     case BoundVarId::ARITH_TR_PURIFY: return "ARITH_TR_PURIFY";
+    case BoundVarId::ARRAYS_COVER: return "ARRAYS_COVER";
     case BoundVarId::BAGS_FIRST_INDEX: return "BAGS_FIRST_INDEX";
     case BoundVarId::BAGS_SECOND_INDEX: return "BAGS_SECOND_INDEX";
     case BoundVarId::BAGS_TABLE_PROJECT_ELEMENT:

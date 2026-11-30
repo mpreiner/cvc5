@@ -582,6 +582,8 @@ libcvc5_add_sources(
   theory/arrays/array_info.h
   theory/arrays/inference_manager.cpp
   theory/arrays/inference_manager.h
+  theory/arrays/macro_rewrite_elaborator.cpp
+  theory/arrays/macro_rewrite_elaborator.h
   theory/arrays/proof_checker.cpp
   theory/arrays/proof_checker.h
   theory/arrays/skolem_cache.cpp
