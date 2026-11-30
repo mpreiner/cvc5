@@ -38,6 +38,8 @@
 #include "theory/rewriter.h"
 #include "theory/strings/theory_strings_utils.h"
 #include "theory/uf/theory_uf_rewriter.h"
+#include "util/cardinality.h"
+#include "util/cardinality_class.h"
 #include "util/rational.h"
 
 using namespace std;
@@ -93,6 +95,8 @@ QuantifiersRewriter::QuantifiersRewriter(NodeManager* nm,
                            TheoryRewriteCtx::PRE_DSL);
   // note ProofRewriteRule::QUANT_DT_SPLIT is done by a module dynamically with
   // manual proof generation thus not registered here.
+  // Neither is ProofRewriteRule::QUANT_COVER_CARD, which the arrays theory
+  // applies directly, in its proofs and to build its cover lemmas.
   registerProofRewriteRule(ProofRewriteRule::MACRO_QUANT_VAR_ELIM_EQ,
                            TheoryRewriteCtx::PRE_DSL);
   registerProofRewriteRule(ProofRewriteRule::MACRO_QUANT_VAR_ELIM_INEQ,
@@ -102,6 +106,30 @@ QuantifiersRewriter::QuantifiersRewriter(NodeManager* nm,
   registerProofRewriteRule(ProofRewriteRule::MACRO_QUANT_REWRITE_BODY,
                            TheoryRewriteCtx::PRE_DSL);
 }
+
+namespace {
+
+/**
+ * The right side of QUANT_COVER_CARD for the terms ts and a type of card
+ * elements, 1 <= card <= |ts|: a formula that holds iff ts take card values.
+ */
+Node mkCoverCard(NodeManager* nm, const std::vector<Node>& ts, uint64_t card)
+{
+  size_t n = ts.size();
+  Assert(card >= 1 && card <= n);
+  if (card == 1)
+  {
+    // Every term is the only element.
+    return nm->mkConst(true);
+  }
+  if (card == n)
+  {
+    return nm->mkNode(Kind::DISTINCT, ts);
+  }
+  return Node::null();
+}
+
+}  // namespace
 
 Node QuantifiersRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
 {
@@ -344,6 +372,61 @@ Node QuantifiersRewriter::rewriteViaRule(ProofRewriteRule id, const Node& n)
         return Node::null();
       }
       return QuantDSplit::split(nodeManager(), n, 0);
+    }
+    break;
+    case ProofRewriteRule::QUANT_COVER_CARD:
+    {
+      // (forall ((x T)) (or (= t1 x) ... (= tn x))) for closed t1 ... tn,
+      // where one disjunct need not be under an OR
+      if (n.getKind() != Kind::FORALL || n.getNumChildren() != 2
+          || n[0].getNumChildren() != 1)
+      {
+        return Node::null();
+      }
+      Node x = n[0][0];
+      std::vector<Node> lits;
+      if (n[1].getKind() == Kind::OR)
+      {
+        lits.insert(lits.end(), n[1].begin(), n[1].end());
+      }
+      else
+      {
+        lits.push_back(n[1]);
+      }
+      std::vector<Node> ts;
+      for (const Node& lit : lits)
+      {
+        if (lit.getKind() != Kind::EQUAL || lit[1] != x
+            || expr::hasFreeVar(lit[0]))
+        {
+          return Node::null();
+        }
+        ts.push_back(lit[0]);
+      }
+      // The size of T, if it is the same in every interpretation. An
+      // uninterpreted sort has no such size, and getCardinality reports it as
+      // infinite even under finite model finding, so ask the cardinality
+      // class first.
+      TypeNode tn = x.getType();
+      Integer size(static_cast<uint64_t>(ts.size()));
+      switch (tn.getCardinalityClass())
+      {
+        case CardinalityClass::INFINITE: return nodeManager()->mkConst(false);
+        case CardinalityClass::ONE:
+        case CardinalityClass::FINITE:
+        {
+          Cardinality card = tn.getCardinality();
+          if (!card.isFinite() || card.isLargeFinite()
+              || card.getFiniteCardinality() > size)
+          {
+            return nodeManager()->mkConst(false);
+          }
+          return mkCoverCard(
+              nodeManager(), ts, card.getFiniteCardinality().getUnsigned64());
+        }
+        default: break;
+      }
+      return Node::null();
     }
     break;
     case ProofRewriteRule::MACRO_QUANT_DT_VAR_EXPAND:

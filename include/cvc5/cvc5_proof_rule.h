@@ -3458,6 +3458,24 @@ enum ENUM(ProofRewriteRule)
   EVALUE(QUANT_DT_SPLIT),
   /**
    * \verbatim embed:rst:leading-asterisk
+   * **Quantifiers -- Cover by cardinality**
+   *
+   * .. math::
+   *
+   *   (\forall x.\> t_1 = x \vee \cdots \vee t_n = x) = G
+   *
+   * where :math:`t_1, \ldots, t_n` are closed terms and the type of :math:`x`
+   * has :math:`m` elements in every interpretation (the rule does not apply
+   * to a type whose size depends on an uninterpreted sort). :math:`G` is
+   * :math:`\bot` if :math:`m > n` (as for an infinite type), :math:`\top` if
+   * :math:`m = 1`, :math:`\mathit{distinct}(t_1, \ldots, t_n)` if
+   * :math:`m = n \geq 2`. The rule does not apply otherwise.
+   *
+   * \endverbatim
+   */
+  EVALUE(QUANT_COVER_CARD),
+  /**
+   * \verbatim embed:rst:leading-asterisk
    * **Quantifiers -- Macro datatype variable expand**
    *
    * .. math::

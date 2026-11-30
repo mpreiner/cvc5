@@ -295,6 +295,7 @@ const char* toString(cvc5::ProofRewriteRule rule)
     case ProofRewriteRule::QUANT_MINISCOPE_OR: return "quant-miniscope-or";
     case ProofRewriteRule::QUANT_MINISCOPE_ITE: return "quant-miniscope-ite";
     case ProofRewriteRule::QUANT_DT_SPLIT: return "quant-dt-split";
+    case ProofRewriteRule::QUANT_COVER_CARD: return "quant-cover-card";
     case ProofRewriteRule::MACRO_QUANT_DT_VAR_EXPAND:
       return "macro-quant-dt-var-expand";
     case ProofRewriteRule::MACRO_QUANT_PARTITION_CONNECTED_FV:
