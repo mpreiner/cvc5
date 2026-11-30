@@ -328,7 +328,11 @@ TrustNode TheoryArrays::ppRewrite(TNode term,
       throw LogicException(ss.str());
     }
   }
-  if (!d_preprocess)
+  // The rewrites below have no proof: two of them hold only given the facts
+  // ppAssert recorded (see ppDisequal), which a rewrite cannot cite, and
+  // solveWrite has no proof generator. With proofs, each would be a trusted
+  // step of the theory preprocessor.
+  if (!d_preprocess || d_env.isTheoryProofProducing())
   {
     return TrustNode::null();
   }
