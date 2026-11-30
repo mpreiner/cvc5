@@ -1743,6 +1743,7 @@ set(regress_0_tests
   regress0/proofs/define-fun-capture.smt2
   regress0/proofs/define-fun-inst.smt2
   regress0/proofs/define-fun-shadow.smt2
+  regress0/proofs/distinct-values-seq.smt2
   regress0/proofs/dsl-cong-eval-cr.smt2
   regress0/proofs/dsl-no-eval.smt2
   regress0/proofs/dsl-rule-comp-types.smt2
