@@ -1662,6 +1662,7 @@ set(regress_0_tests
   regress0/printer/issue9938-1.smt2
   regress0/printer/issue9938-2.smt2
   regress0/printer/learned-lit-output.smt2
+  regress0/printer/let-const-array-element.smt2
   regress0/printer/let_shadowing.smt2
   regress0/printer/model-u-print.smt2
   regress0/printer/normalize.smt2

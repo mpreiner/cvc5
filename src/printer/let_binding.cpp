@@ -14,6 +14,7 @@
 
 #include <sstream>
 
+#include "expr/array_store_all.h"
 #include "expr/skolem_manager.h"
 
 namespace cvc5::internal {
@@ -190,6 +191,15 @@ void LetBinding::updateCounts(Node n)
   do
   {
     cur = visit.back();
+    if (cur.getKind() == Kind::STORE_ALL)
+    {
+      // The element of a constant array is printed with the let names of its
+      // subterms, so count it as if it were a child of the term the constant
+      // array is in, which defines those names before that term's.
+      visit.pop_back();
+      visit.push_back(cur.getConst<ArrayStoreAll>().getValue());
+      continue;
+    }
     it = d_count.find(cur);
     bool isSkolem = (d_traverseSkolems && cur.getKind() == Kind::SKOLEM);
     std::unordered_map<Node, Node>::const_iterator itd = d_defs.find(cur);
