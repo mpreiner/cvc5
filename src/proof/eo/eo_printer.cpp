@@ -604,12 +604,13 @@ bool EoPrinter::isHandledDistinctValues(const Node& n)
         case Kind::APPLY_CONSTRUCTOR:
         case Kind::SEQ_UNIT: break;
         case Kind::CONST_SEQUENCE:
-          if (!cur.getConst<Sequence>().empty())
-          {
-            // must traverse on component values
-            cur = theory::strings::utils::mkConcatForConstSequence(cur);
-          }
-          break;
+        {
+          // must traverse on component values, which the constant holds, so
+          // that they outlive the traversal
+          const std::vector<Node>& vec = cur.getConst<Sequence>().getVec();
+          visit.insert(visit.end(), vec.begin(), vec.end());
+        }
+        break;
         default:
           Trace("eo-printer-debug")
               << "Cannot distinct values " << cur.getKind() << std::endl;
