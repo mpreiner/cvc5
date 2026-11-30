@@ -13,6 +13,9 @@
 #include "theory/arrays/theory_arrays_utils.h"
 
 #include "expr/array_store_all.h"
+#include "expr/bound_var_manager.h"
+#include "expr/node_manager.h"
+#include "expr/sort_to_term.h"
 
 namespace cvc5::internal {
 namespace theory {
@@ -25,6 +28,36 @@ Node getConstArrayDefault(TNode n)
 {
   Assert(n.getKind() == Kind::STORE_ALL);
   return n.getConst<ArrayStoreAll>().getValue();
+}
+
+Node mkConstArray(NodeManager* nm, const TypeNode& arrayType, const Node& t)
+{
+  Assert(t.isConst());
+  return nm->mkConst(ArrayStoreAll(arrayType, t));
+}
+
+Node mkCoverFormula(NodeManager* nm,
+                    TypeNode t,
+                    const std::vector<Node>& indices)
+{
+  Assert(!indices.empty());
+  // A variable for each list of indices, so that equal calls give equal
+  // formulas, and so equal lemmas.
+  Node i = nm->getBoundVarManager()->mkBoundVar(
+      BoundVarId::ARRAYS_COVER, nm->mkNode(Kind::SEXPR, indices), "i", t);
+  std::vector<Node> disj;
+  for (const Node& k : indices)
+  {
+    disj.push_back(k.eqNode(i));
+  }
+  return nm->mkNode(
+      Kind::FORALL, nm->mkNode(Kind::BOUND_VAR_LIST, i), nm->mkOr(disj));
+}
+
+Node mkCoverInstance(const Node& cover, const Node& t)
+{
+  Assert(cover.getKind() == Kind::FORALL && cover[0].getNumChildren() == 1);
+  return cover[1].substitute(TNode(cover[0][0]), TNode(t));
 }
 
 }  // namespace utils

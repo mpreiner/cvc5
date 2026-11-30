@@ -59,6 +59,7 @@ BasicRewriteRCons::BasicRewriteRCons(Env& env)
       d_theoryRewriteMacroExpand(
           statisticsRegistry().registerHistogram<ProofRewriteRule>(
               "BasicRewriteRCons::macroExpandCount")),
+      d_arraysRewElab(env),
       d_bvRewElab(env),
       d_strRewElab(env)
 {
@@ -90,7 +91,13 @@ bool BasicRewriteRCons::prove(CDProof* cdp,
       && b.isConst() && !b.getConst<bool>())
   {
     Node neq = a[0].eqNode(a[1]).notNode();
-    cdp->addStep(neq, ProofRule::DISTINCT_VALUES, {}, {a[0], a[1]});
+    // For array values, prove the disequality from their elements, as the
+    // CPC signature has DISTINCT_VALUES for array values in no form.
+    if (!a[0].getType().isArray()
+        || !d_arraysRewElab.ensureProofForDistinctValues(cdp, a[0], a[1]))
+    {
+      cdp->addStep(neq, ProofRule::DISTINCT_VALUES, {}, {a[0], a[1]});
+    }
     cdp->addStep(eq, ProofRule::FALSE_INTRO, {neq}, {});
     Trace("trewrite-rcons") << "...DISTINCT_VALUES" << std::endl;
     return true;
@@ -305,6 +312,9 @@ void BasicRewriteRCons::ensureProofForTheoryRewrite(CDProof* cdp,
       {
         handledMacro = true;
       }
+      break;
+    case ProofRewriteRule::MACRO_ARRAYS_NORMALIZE_CONSTANT:
+      handledMacro = d_arraysRewElab.ensureProofForNormalizeConstant(cdp, eq);
       break;
     case ProofRewriteRule::MACRO_BV_EXTRACT_CONCAT:
     case ProofRewriteRule::MACRO_BV_OR_SIMPLIFY:

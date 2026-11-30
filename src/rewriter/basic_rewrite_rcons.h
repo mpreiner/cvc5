@@ -22,6 +22,7 @@
 #include "proof/proof.h"
 #include "proof/proof_node_manager.h"
 #include "smt/env_obj.h"
+#include "theory/arrays/macro_rewrite_elaborator.h"
 #include "theory/builtin/proof_checker.h"
 #include "theory/bv/macro_rewrite_elaborator.h"
 #include "theory/rewriter.h"
@@ -467,6 +468,8 @@ class BasicRewriteRCons : protected EnvObj
    * expanded in macro elimination by this class.
    */
   HistogramStat<ProofRewriteRule> d_theoryRewriteMacroExpand;
+  /** The arrays rewrite elaborator */
+  theory::arrays::MacroRewriteElaborator d_arraysRewElab;
   /** The BV rewrite elaborator */
   theory::bv::MacroRewriteElaborator d_bvRewElab;
   /** The strings rewrite elaborator */

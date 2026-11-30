@@ -36,6 +36,11 @@ enum class BoundVarId
    */
   ARITH_TR_PURIFY,
   /**
+   * A bound variable for the index ranging over an index sort in the formula
+   * saying that a list of indices covers that sort.
+   */
+  ARRAYS_COVER,
+  /**
    * A bound variable corresponding to the universally quantified integer
    * variable used to range over (may be distinct) elements in a bag, used
    * for axiomatizing the behavior of some term.

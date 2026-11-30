@@ -136,6 +136,10 @@ set(regress_0_tests
   regress0/arrays/bug4957.smt2
   regress0/arrays/bug637.delta.smt2
   regress0/arrays/central-ee-bool-select-exp.smt2
+  regress0/arrays/const-array-distinct-proof-uarray.smt2
+  regress0/arrays/const-array-distinct-proof-usort.smt2
+  regress0/arrays/const-array-distinct-proof.smt2
+  regress0/arrays/const-array-normalize-proof.smt2
   regress0/arrays/const-array-read-chain-proof.smt2
   regress0/arrays/const-array-read-proof.smt2
   regress0/arrays/constarr.cvc.smt2
