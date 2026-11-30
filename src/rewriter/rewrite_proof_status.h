@@ -39,6 +39,10 @@ enum class RewriteProofStatus : uint32_t
   ACI_NORM,
   ABSORB,
   FLATTEN,
+  // (= (= c1 c2) false) for two different values c1 and c2, by
+  // DISTINCT_VALUES, which covers values that evaluation does not, such as
+  // those of datatypes
+  DISTINCT_VALUES,
   // we have a DSL proof rule that proves this goal.
   DSL,
   // obtained by >1 applications of a DSL fixed point rule

@@ -416,6 +416,12 @@ RewriteProofStatus RewriteDbProofCons::proveInternalViaStrategy(const Node& eqi)
     return RewriteProofStatus::CONG;
   }
   if (proveWithRule(
+          RewriteProofStatus::DISTINCT_VALUES, eqi, {}, {}, false, false, true))
+  {
+    Trace("rpc-debug2") << "...proved via distinct values" << std::endl;
+    return RewriteProofStatus::DISTINCT_VALUES;
+  }
+  if (proveWithRule(
           RewriteProofStatus::CONG_EVAL, eqi, {}, {}, false, false, true))
   {
     Trace("rpc-debug2") << "...proved via congruence + evaluation" << std::endl;
@@ -762,6 +768,22 @@ bool RewriteDbProofCons::proveWithRule(RewriteProofStatus id,
       }
       pic.d_id = id;
     }
+  }
+  else if (id == RewriteProofStatus::DISTINCT_VALUES)
+  {
+    // Only where evaluation does not apply, so that its proofs stay as they
+    // are, and not for arrays, whose values DISTINCT_VALUES does not cover
+    // in CPC.
+    const Node& eq = target[0];
+    if (eq.getKind() != Kind::EQUAL || !eq[0].isConst() || !eq[1].isConst()
+        || eq[0] == eq[1] || eq[0].getType().isArray()
+        || target[1] != nodeManager()->mkConst(false)
+        || !doEvaluate(eq).isNull())
+    {
+      return false;
+    }
+    pic.d_id = id;
+    decRecLimit = false;
   }
   else if (id == RewriteProofStatus::FLATTEN)
   {
@@ -1372,6 +1394,14 @@ bool RewriteDbProofCons::ensureProofInternal(CDProof* cdp, const Node& eqi)
       {
         Node fcur = fold(cur);
         cdp->addStep(fcur, ProofRule::ABSORB, {}, {fcur});
+      }
+      else if (status == RewriteProofStatus::DISTINCT_VALUES)
+      {
+        Node fcur = fold(cur);
+        Node neq = fcur[0].notNode();
+        cdp->addStep(
+            neq, ProofRule::DISTINCT_VALUES, {}, {fcur[0][0], fcur[0][1]});
+        cdp->addStep(fcur, ProofRule::FALSE_INTRO, {neq}, {});
       }
       else if (status == RewriteProofStatus::ACI_NORM)
       {

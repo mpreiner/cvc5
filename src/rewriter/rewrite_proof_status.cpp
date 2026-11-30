@@ -31,6 +31,7 @@ const char* toString(RewriteProofStatus s)
     case RewriteProofStatus::ACI_NORM: return "ACI_NORM";
     case RewriteProofStatus::ABSORB: return "ABSORB";
     case RewriteProofStatus::FLATTEN: return "FLATTEN";
+    case RewriteProofStatus::DISTINCT_VALUES: return "DISTINCT_VALUES";
     case RewriteProofStatus::DSL: return "DSL";
     case RewriteProofStatus::DSL_FIXED_POINT: return "DSL_FIXED_POINT";
     case RewriteProofStatus::THEORY_REWRITE: return "THEORY_REWRITE";

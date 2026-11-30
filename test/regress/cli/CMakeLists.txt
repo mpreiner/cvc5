@@ -199,6 +199,8 @@ set(regress_0_tests
   regress0/arrays/proj-issue563.smt2
   regress0/arrays/proj-issue616-rm-array-model.smt2
   regress0/arrays/proj-issue636-const-reads-level.smt2
+  regress0/arrays/read-over-write-dt-proof.smt2
+  regress0/arrays/store-swap-dt-proof.smt2
   regress0/arrays/swap_t1_np_nf_ai_00005_007.cvc.smtv1.smt2
   regress0/arrays/x2.smtv1.smt2
   regress0/arrays/x3.smtv1.smt2
